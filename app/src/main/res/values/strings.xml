@@ -1,0 +1,58 @@
+<resources>
+    <string name="app_name">Glass Blur</string>
+    <string name="start_experience">Start your experience</string>
+    <string name="footer_powered_by">powered by hanOS Cloud</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_subtitle">Transform your screen with a subtle, frosted glass and blur layer across your apps.</string>
+
+    <!-- Permissions -->
+    <string name="permissions_title">System permissions</string>
+    <string name="permissions_subtitle">Grant access so Glass Blur can render cleanly over other apps and stay controllable from your shade.</string>
+    <string name="permission_overlay_title">Display over other apps</string>
+    <string name="permission_overlay_desc">Required to apply the translucent glass and blur layer across apps.</string>
+    <string name="permission_notifications_title">Notifications</string>
+    <string name="permission_notifications_desc">Keeps a quiet control notification so you can turn off the overlay anytime.</string>
+    <string name="permission_status_granted">Allowed</string>
+    <string name="permission_status_required">Required</string>
+    <string name="permission_action_allow">Allow</string>
+    <string name="permission_continue">Continue</string>
+
+    <!-- Main Control Screen -->
+    <string name="control_title">Glass Blur</string>
+    <string name="preview_badge_hardware_blur">Hardware blur active</string>
+    <string name="preview_badge_frosted_tint">Frosted glass tint active</string>
+    <string name="preview_badge_standby">Ready to apply</string>
+    <string name="preview_sample_title">Layered Glass</string>
+    <string name="preview_sample_caption">Live preview over your apps</string>
+
+    <string name="overlay_toggle_title">Glass overlay</string>
+    <string name="overlay_toggle_active">Active across apps</string>
+    <string name="overlay_toggle_inactive">Off</string>
+
+    <string name="section_appearance">Appearance</string>
+    <string name="label_blur_radius">Blur radius</string>
+    <string name="label_glass_tint">Glass tint</string>
+    <string name="label_surface_tone">Surface tone</string>
+    <string name="tone_clear">Clear</string>
+    <string name="tone_frost">Frost</string>
+    <string name="tone_smoke">Smoke</string>
+    <string name="label_edge_glow">Edge refraction</string>
+    <string name="label_edge_glow_desc">Soft specular hairline around screen edges</string>
+
+    <string name="section_system">System</string>
+    <string name="system_overlay_settings">Overlay permission</string>
+    <string name="system_overlay_settings_granted">Allowed in Android settings</string>
+    <string name="system_overlay_settings_missing">Action required</string>
+
+    <!-- Foreground Notification -->
+    <string name="notification_channel_name">Glass overlay service</string>
+    <string name="notification_channel_desc">Shows while the glass and blur overlay is active on screen.</string>
+    <string name="notification_title">Glass Blur is active</string>
+    <string name="notification_text">Translucent overlay running across apps</string>
+    <string name="notification_action_turn_off">Turn off</string>
+    <string name="cd_app_emblem">Glass Blur emblem</string>
+    <string name="cd_backdrop">Atmospheric glass backdrop</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_open_settings">Open Android overlay settings</string>
+</resources>

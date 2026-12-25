@@ -1,0 +1,6 @@
+{
+  "name": "Glass Blur",
+  "description": "Applies a translucent glass and blur overlay across Android apps with real-time depth, tint, and edge controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
