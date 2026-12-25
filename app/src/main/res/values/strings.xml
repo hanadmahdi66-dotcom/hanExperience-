@@ -61,9 +61,46 @@
     <string name="system_overlay_settings_granted">Allowed in Android settings</string>
     <string name="system_overlay_settings_missing">Action required</string>
 
-    <!-- Glass Home -->
+    <!-- Launcher / App Library -->
+    <string name="home_page_label">Home</string>
+    <string name="app_library_title">App Library</string>
+    <string name="app_library_search_hint">Search apps</string>
+    <string name="app_library_clear_search">Clear search</string>
+    <string name="app_library_empty_search">No matching apps</string>
+    <string name="category_social">Social</string>
+    <string name="category_media">Media</string>
+    <string name="category_productivity">Productivity</string>
+    <string name="category_games">Games</string>
+    <string name="category_utilities">Utilities</string>
+    <string name="category_other">More</string>
     <string name="glass_home_settings_cd">Open hanExperience settings</string>
     <string name="glass_home_empty">No launchable apps found on this device.</string>
+
+    <!-- Notification Center -->
+    <string name="notif_center_title">Notifications</string>
+    <string name="notif_center_clear_all">Clear all</string>
+    <string name="notif_center_empty">No notifications</string>
+    <string name="notif_center_empty_hint">Incoming alerts appear here in stacked liquid glass cards.</string>
+    <string name="notif_center_permission_hint">Enable Notification Access to view live alerts here.</string>
+    <string name="notif_center_open_access">Enable access</string>
+    <string name="notif_center_cd">Open notification center</string>
+    <string name="notif_center_more_count">+%1$d more</string>
+    <string name="notif_center_dismiss">Dismiss</string>
+    <string name="notif_center_close">Close</string>
+
+    <!-- Control Center -->
+    <string name="control_center_title">Control Center</string>
+    <string name="control_center_cd">Open control center</string>
+    <string name="cc_wifi">Wi-Fi</string>
+    <string name="cc_bluetooth">Bluetooth</string>
+    <string name="cc_alerts">Liquid Alerts</string>
+    <string name="cc_studio">Studio</string>
+    <string name="cc_on">On</string>
+    <string name="cc_off">Off</string>
+    <string name="cc_brightness">Brightness</string>
+    <string name="cc_volume">Volume</string>
+    <string name="cc_display">Display</string>
+    <string name="cc_sound">Sound</string>
 
     <!-- Notification Listener Service -->
     <string name="notif_listener_label">hanExperience Liquid Notifications</string>
