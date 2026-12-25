@@ -1,7 +1,6 @@
 package com.example
 
-import android.Manifest
-import android.os.Build
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -43,13 +42,7 @@ class MainActivity : ComponentActivity() {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val lifecycleOwner = LocalLifecycleOwner.current
 
-                val notificationLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestPermission(),
-                ) {
-                    viewModel.refreshPermissions()
-                }
-
-                val overlaySettingsLauncher = rememberLauncherForActivityResult(
+                val settingsLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult(),
                 ) {
                     viewModel.refreshPermissions()
@@ -81,19 +74,19 @@ class MainActivity : ComponentActivity() {
                                 AppDestination.PERMISSIONS -> {
                                     PermissionsScreen(
                                         state = uiState,
-                                        onRequestOverlayPermission = {
-                                            overlaySettingsLauncher.launch(
-                                                OverlayPermissionHelper.createOverlaySettingsIntent(
+                                        onRequestNotificationAccess = {
+                                            settingsLauncher.launch(
+                                                OverlayPermissionHelper.createNotificationListenerSettingsIntent(
                                                     this@MainActivity
                                                 )
                                             )
                                         },
-                                        onRequestNotificationPermission = {
-                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                                notificationLauncher.launch(
-                                                    Manifest.permission.POST_NOTIFICATIONS
+                                        onRequestOverlayPermission = {
+                                            settingsLauncher.launch(
+                                                OverlayPermissionHelper.createOverlaySettingsIntent(
+                                                    this@MainActivity
                                                 )
-                                            }
+                                            )
                                         },
                                         onContinue = viewModel::onContinueFromPermissions,
                                         onBack = viewModel::onBackFromPermissions,
@@ -102,13 +95,35 @@ class MainActivity : ComponentActivity() {
                                 AppDestination.CONTROL -> {
                                     GlassControlScreen(
                                         state = uiState,
-                                        onToggleOverlay = viewModel::toggleOverlay,
+                                        onToggleLiquidNotifications = viewModel::toggleLiquidNotifications,
                                         onBlurRadiusChange = viewModel::updateBlurRadius,
                                         onTintAlphaChange = viewModel::updateTintAlpha,
+                                        onIconContrastChange = viewModel::updateIconContrast,
                                         onSurfaceToneChange = viewModel::updateSurfaceTone,
                                         onEdgeGlowToggle = viewModel::toggleEdgeGlow,
+                                        onApplyClick = viewModel::onApplyChanges,
+                                        onTestBannerClick = viewModel::showPreviewBanner,
+                                        onOpenGlassHome = {
+                                            startActivity(
+                                                Intent(this@MainActivity, GlassHomeActivity::class.java)
+                                            )
+                                        },
+                                        onOpenDefaultHomeSettings = {
+                                            startActivity(
+                                                OverlayPermissionHelper.createHomeSettingsIntent(
+                                                    this@MainActivity
+                                                )
+                                            )
+                                        },
+                                        onOpenNotificationAccessSettings = {
+                                            settingsLauncher.launch(
+                                                OverlayPermissionHelper.createNotificationListenerSettingsIntent(
+                                                    this@MainActivity
+                                                )
+                                            )
+                                        },
                                         onOpenOverlaySettings = {
-                                            overlaySettingsLauncher.launch(
+                                            settingsLauncher.launch(
                                                 OverlayPermissionHelper.createOverlaySettingsIntent(
                                                     this@MainActivity
                                                 )

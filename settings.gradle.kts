@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Glass Blur"
+rootProject.name = "hanExperience"
 
 include(":app")

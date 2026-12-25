@@ -1,6 +1,6 @@
 {
-  "name": "Glass Blur",
-  "description": "Applies a translucent glass and blur overlay across Android apps with real-time depth, tint, and edge controls.",
+  "name": "hanExperience",
+  "description": "Transforms Android app icons with Glass Home blur and contrast boost, and displays incoming notifications with a floating Liquid Glass effect.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

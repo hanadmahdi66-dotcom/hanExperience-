@@ -17,7 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Layers
-import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -49,8 +49,8 @@ import com.example.ui.theme.TextSecondary
 @Composable
 fun PermissionsScreen(
     state: GlassUiState,
+    onRequestNotificationAccess: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
-    onRequestNotificationPermission: () -> Unit,
     onContinue: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -111,6 +111,20 @@ fun PermissionsScreen(
                 .widthIn(max = 560.dp),
         ) {
             PermissionRow(
+                icon = Icons.Rounded.NotificationsActive,
+                title = stringResource(R.string.permission_notif_access_title),
+                description = stringResource(R.string.permission_notif_access_desc),
+                granted = state.hasNotificationAccess,
+                onAllowClick = onRequestNotificationAccess,
+                actionTag = "allow_notification_access_button",
+            )
+
+            HorizontalDivider(
+                color = GlassDivider,
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+
+            PermissionRow(
                 icon = Icons.Rounded.Layers,
                 title = stringResource(R.string.permission_overlay_title),
                 description = stringResource(R.string.permission_overlay_desc),
@@ -118,28 +132,13 @@ fun PermissionsScreen(
                 onAllowClick = onRequestOverlayPermission,
                 actionTag = "allow_overlay_button",
             )
-
-            if (state.needsNotificationPrompt) {
-                HorizontalDivider(
-                    color = GlassDivider,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                )
-                PermissionRow(
-                    icon = Icons.Rounded.Notifications,
-                    title = stringResource(R.string.permission_notifications_title),
-                    description = stringResource(R.string.permission_notifications_desc),
-                    granted = state.hasNotificationPermission,
-                    onAllowClick = onRequestNotificationPermission,
-                    actionTag = "allow_notification_button",
-                )
-            }
         }
 
         Spacer(modifier = Modifier.weight(1f))
 
         Button(
             onClick = onContinue,
-            enabled = state.canDrawOverlays,
+            enabled = state.hasAllRequiredPermissions,
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = IcePrimary,

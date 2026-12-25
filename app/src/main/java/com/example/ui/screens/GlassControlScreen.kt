@@ -1,7 +1,9 @@
 package com.example.ui.screens
 
 import android.os.Build
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,9 +25,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,20 +45,26 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.data.InstalledAppItem
 import com.example.model.GlassConfig
 import com.example.model.SurfaceTone
 import com.example.ui.GlassUiState
@@ -67,16 +81,23 @@ import com.example.ui.theme.StatusWarning
 import com.example.ui.theme.TextMuted
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
+import com.example.ui.util.buildIconContrastFilter
 import kotlin.math.roundToInt
 
 @Composable
 fun GlassControlScreen(
     state: GlassUiState,
-    onToggleOverlay: (Boolean) -> Unit,
+    onToggleLiquidNotifications: (Boolean) -> Unit,
     onBlurRadiusChange: (Int) -> Unit,
     onTintAlphaChange: (Float) -> Unit,
+    onIconContrastChange: (Float) -> Unit,
     onSurfaceToneChange: (SurfaceTone) -> Unit,
     onEdgeGlowToggle: (Boolean) -> Unit,
+    onApplyClick: () -> Unit,
+    onTestBannerClick: () -> Unit,
+    onOpenGlassHome: () -> Unit,
+    onOpenDefaultHomeSettings: () -> Unit,
+    onOpenNotificationAccessSettings: () -> Unit,
     onOpenOverlaySettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -95,7 +116,7 @@ fun GlassControlScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 560.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.control_title),
@@ -104,26 +125,36 @@ fun GlassControlScreen(
                 modifier = Modifier.padding(top = 18.dp, start = 4.dp),
             )
 
-            LiveGlassPreviewCard(
+            LiquidNotificationPreviewCard(
                 config = config,
-                isRunning = state.isOverlayRunning,
-                isHardwareBlur = state.isCrossWindowBlurActive,
+                previewApp = state.previewApps.firstOrNull(),
+                isActive = state.isLiquidNotificationsActive,
+                onClick = onTestBannerClick,
             )
+
+            if (!state.hardwareBlurSupported) {
+                Text(
+                    text = stringResource(R.string.preview_no_hardware_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
 
             GlassPanel(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onToggleOverlay(!state.isOverlayRunning) }
+                        .clickable { onToggleLiquidNotifications(!state.isLiquidNotificationsActive) }
                         .padding(horizontal = 20.dp, vertical = 16.dp)
-                        .testTag("overlay_master_row"),
+                        .testTag("liquid_notifications_row"),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Layers,
+                        imageVector = Icons.Rounded.NotificationsActive,
                         contentDescription = null,
-                        tint = if (state.isOverlayRunning) StatusActive else IcePrimary,
+                        tint = if (state.isLiquidNotificationsActive) StatusActive else IcePrimary,
                         modifier = Modifier.size(22.dp),
                     )
                     Column(
@@ -131,22 +162,22 @@ fun GlassControlScreen(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         Text(
-                            text = stringResource(R.string.overlay_toggle_title),
+                            text = stringResource(R.string.liquid_toggle_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary,
                         )
                         Text(
                             text = stringResource(
-                                if (state.isOverlayRunning) R.string.overlay_toggle_active
-                                else R.string.overlay_toggle_inactive
+                                if (state.isLiquidNotificationsActive) R.string.liquid_toggle_active
+                                else R.string.liquid_toggle_inactive
                             ),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (state.isOverlayRunning) StatusActive else TextSecondary,
+                            color = if (state.isLiquidNotificationsActive) StatusActive else TextSecondary,
                         )
                     }
                     Switch(
-                        checked = state.isOverlayRunning,
-                        onCheckedChange = onToggleOverlay,
+                        checked = state.isLiquidNotificationsActive,
+                        onCheckedChange = onToggleLiquidNotifications,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = OnLightButton,
                             checkedTrackColor = IcePrimary,
@@ -154,7 +185,7 @@ fun GlassControlScreen(
                             uncheckedTrackColor = Color.White.copy(alpha = 0.12f),
                             uncheckedBorderColor = GlassStrokeTop,
                         ),
-                        modifier = Modifier.testTag("overlay_master_switch"),
+                        modifier = Modifier.testTag("liquid_notifications_switch"),
                     )
                 }
             }
@@ -183,6 +214,20 @@ fun GlassControlScreen(
                     valueRange = GlassConfig.MIN_TINT_ALPHA..GlassConfig.MAX_TINT_ALPHA,
                     onValueChange = onTintAlphaChange,
                     testTag = "glass_tint_slider",
+                )
+
+                HorizontalDivider(
+                    color = GlassDivider,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+
+                SliderSettingRow(
+                    label = stringResource(R.string.label_icon_contrast),
+                    valueText = "${(config.iconContrast * 100f).roundToInt()}%",
+                    value = config.iconContrast,
+                    valueRange = GlassConfig.MIN_ICON_CONTRAST..GlassConfig.MAX_ICON_CONTRAST,
+                    onValueChange = onIconContrastChange,
+                    testTag = "icon_contrast_slider",
                 )
 
                 HorizontalDivider(
@@ -239,48 +284,117 @@ fun GlassControlScreen(
                 }
             }
 
+            Button(
+                onClick = onApplyClick,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = IcePrimary,
+                    contentColor = OnLightButton,
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("apply_glass_button"),
+            ) {
+                if (state.applyFeedback != null) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .size(18.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.action_applied),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.action_apply),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+
+            state.applyError?.let { errorText ->
+                Text(
+                    text = errorText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusWarning,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
+
+            state.applyFeedback?.let { feedback ->
+                Text(
+                    text = feedback,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = StatusActive,
+                    modifier = Modifier.padding(horizontal = 6.dp),
+                )
+            }
+
             SectionLabel(text = stringResource(R.string.section_system))
 
             GlassPanel(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onOpenOverlaySettings)
-                        .padding(horizontal = 20.dp, vertical = 16.dp)
-                        .testTag("system_overlay_settings_row"),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shield,
-                        contentDescription = stringResource(R.string.cd_open_settings),
-                        tint = if (state.canDrawOverlays) StatusActive else StatusWarning,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.system_overlay_settings),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                        )
-                        Text(
-                            text = stringResource(
-                                if (state.canDrawOverlays) R.string.system_overlay_settings_granted
-                                else R.string.system_overlay_settings_missing
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (state.canDrawOverlays) TextSecondary else StatusWarning,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = TextMuted,
-                    )
-                }
+                SystemNavRow(
+                    icon = Icons.Rounded.Apps,
+                    iconTint = IceAccent,
+                    title = stringResource(R.string.system_glass_home),
+                    subtitle = stringResource(R.string.system_glass_home_desc),
+                    onClick = onOpenGlassHome,
+                    testTag = "open_glass_home_row",
+                )
+
+                HorizontalDivider(
+                    color = GlassDivider,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+
+                SystemNavRow(
+                    icon = Icons.Rounded.Home,
+                    iconTint = IcePrimary,
+                    title = stringResource(R.string.system_set_default_home),
+                    subtitle = stringResource(R.string.system_set_default_home_desc),
+                    onClick = onOpenDefaultHomeSettings,
+                    testTag = "default_home_settings_row",
+                )
+
+                HorizontalDivider(
+                    color = GlassDivider,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+
+                SystemNavRow(
+                    icon = Icons.Rounded.NotificationsActive,
+                    iconTint = if (state.hasNotificationAccess) StatusActive else StatusWarning,
+                    title = stringResource(R.string.system_notif_access),
+                    subtitle = stringResource(
+                        if (state.hasNotificationAccess) R.string.system_notif_access_granted
+                        else R.string.system_notif_access_missing
+                    ),
+                    subtitleColor = if (state.hasNotificationAccess) TextSecondary else StatusWarning,
+                    onClick = onOpenNotificationAccessSettings,
+                    testTag = "system_notif_access_row",
+                )
+
+                HorizontalDivider(
+                    color = GlassDivider,
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
+
+                SystemNavRow(
+                    icon = Icons.Rounded.Shield,
+                    iconTint = if (state.canDrawOverlays) StatusActive else StatusWarning,
+                    title = stringResource(R.string.system_overlay_settings),
+                    subtitle = stringResource(
+                        if (state.canDrawOverlays) R.string.system_overlay_settings_granted
+                        else R.string.system_overlay_settings_missing
+                    ),
+                    subtitleColor = if (state.canDrawOverlays) TextSecondary else StatusWarning,
+                    onClick = onOpenOverlaySettings,
+                    testTag = "system_overlay_settings_row",
+                )
             }
         }
 
@@ -290,10 +404,11 @@ fun GlassControlScreen(
 }
 
 @Composable
-private fun LiveGlassPreviewCard(
+private fun LiquidNotificationPreviewCard(
     config: GlassConfig,
-    isRunning: Boolean,
-    isHardwareBlur: Boolean,
+    previewApp: InstalledAppItem?,
+    isActive: Boolean,
+    onClick: () -> Unit,
 ) {
     val previewPainter = if (LocalInspectionMode.current) {
         painterResource(R.drawable.img_glass_backdrop_1798225835657)
@@ -305,16 +420,17 @@ private fun LiveGlassPreviewCard(
     val toneBase = Color(config.surfaceTone.baseArgb)
     val toneSecondary = Color(config.surfaceTone.secondaryArgb)
     val rimColor = Color(config.surfaceTone.rimArgb)
-
-    val statusText = when {
-        isRunning && isHardwareBlur -> stringResource(R.string.preview_badge_hardware_blur)
-        isRunning -> stringResource(R.string.preview_badge_frosted_tint)
-        else -> stringResource(R.string.preview_badge_standby)
+    val contrastFilter = remember(config.iconContrast) {
+        buildIconContrastFilter(config.iconContrast)
     }
 
     val borderBrush = if (config.edgeGlowEnabled) {
         Brush.linearGradient(
-            listOf(rimColor.copy(alpha = 0.65f), toneSecondary.copy(alpha = 0.25f), rimColor.copy(alpha = 0.45f))
+            listOf(
+                rimColor.copy(alpha = 0.72f),
+                toneSecondary.copy(alpha = 0.25f),
+                rimColor.copy(alpha = 0.50f),
+            )
         )
     } else {
         Brush.linearGradient(listOf(GlassStrokeTop, GlassStrokeBottom))
@@ -323,7 +439,10 @@ private fun LiveGlassPreviewCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(16f / 9f),
+            .aspectRatio(16f / 9f)
+            .clip(RoundedCornerShape(26.dp))
+            .clickable(onClick = onClick)
+            .testTag("liquid_preview_card"),
         shape = RoundedCornerShape(26.dp),
         color = Color.Transparent,
         border = BorderStroke(if (config.edgeGlowEnabled) 1.25.dp else 1.dp, borderBrush),
@@ -349,57 +468,238 @@ private fun LiveGlassPreviewCard(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                toneBase.copy(alpha = config.tintAlpha),
-                                toneSecondary.copy(alpha = config.tintAlpha * 0.72f),
-                            )
-                        )
-                    )
+                    .background(Color.Black.copy(alpha = 0.16f))
             )
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(20.dp),
+                    .padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.28f))
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.BlurOn,
-                        contentDescription = null,
-                        tint = if (isRunning) StatusActive else IceAccent,
-                        modifier = Modifier.size(16.dp),
-                    )
-                    Text(
-                        text = statusText,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextPrimary,
-                    )
-                }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.34f))
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = if (isActive) StatusActive else IceAccent,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isActive) R.string.preview_badge_active
+                                else R.string.preview_badge_standby
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextPrimary,
+                        )
+                    }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = stringResource(R.string.preview_sample_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary,
-                    )
-                    Text(
-                        text = stringResource(R.string.preview_sample_caption),
-                        style = MaterialTheme.typography.bodyMedium,
+                        text = stringResource(R.string.preview_tap_hint),
+                        style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary,
                     )
                 }
+
+                // Miniature Liquid Glass notification card with live specular sheen
+                val infiniteTransition = androidx.compose.animation.core.rememberInfiniteTransition(
+                    label = "liquid_preview_shimmer"
+                )
+                val shimmerOffset by infiniteTransition.animateFloat(
+                    initialValue = -0.5f,
+                    targetValue = 1.6f,
+                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                        animation = androidx.compose.animation.core.tween(
+                            durationMillis = 3600,
+                            easing = androidx.compose.animation.core.FastOutSlowInEasing,
+                        ),
+                        repeatMode = androidx.compose.animation.core.RepeatMode.Restart,
+                    ),
+                    label = "shimmer_x",
+                )
+
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = toneBase.copy(alpha = (0.14f + config.tintAlpha * 0.45f).coerceIn(0.14f, 0.36f)),
+                    border = BorderStroke(
+                        width = if (config.edgeGlowEnabled) 1.2.dp else 0.8.dp,
+                        brush = Brush.linearGradient(
+                            listOf(
+                                rimColor.copy(alpha = 0.82f),
+                                toneSecondary.copy(alpha = 0.32f),
+                                rimColor.copy(alpha = 0.56f),
+                            )
+                        ),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xB80E141F),
+                                        Color(0x9E142033),
+                                    )
+                                )
+                            )
+                            .drawWithContent {
+                                drawContent()
+                                val w = size.width
+                                val center = w * shimmerOffset
+                                val band = w * 0.28f
+                                drawRect(
+                                    brush = Brush.linearGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color.White.copy(alpha = 0.14f),
+                                            Color.White.copy(alpha = 0.22f),
+                                            Color(0xFF91D2FF).copy(alpha = 0.10f),
+                                            Color.Transparent,
+                                        ),
+                                        start = androidx.compose.ui.geometry.Offset(center - band, 0f),
+                                        end = androidx.compose.ui.geometry.Offset(center + band, size.height),
+                                    )
+                                )
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                        Surface(
+                            shape = RoundedCornerShape(13.dp),
+                            color = Color.White.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.36f)),
+                            modifier = Modifier.size(42.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(6.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (previewApp != null) {
+                                    Image(
+                                        bitmap = previewApp.icon,
+                                        contentDescription = previewApp.label,
+                                        colorFilter = contrastFilter,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(8.dp)),
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Layers,
+                                        contentDescription = null,
+                                        tint = IcePrimary,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = previewApp?.label ?: stringResource(R.string.preview_sample_app),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextMuted,
+                                )
+                                Text(
+                                    text = stringResource(R.string.notification_just_now),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextMuted,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.preview_sample_title),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.preview_sample_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        }
+                    }
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun SystemNavRow(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    subtitle: String,
+    subtitleColor: Color = TextSecondary,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 16.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = title,
+            tint = iconTint,
+            modifier = Modifier.size(22.dp),
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = subtitleColor,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
+            tint = TextMuted,
+        )
     }
 }
 
@@ -415,8 +715,8 @@ private fun SliderSettingRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -456,8 +756,8 @@ private fun SurfaceToneRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = stringResource(R.string.label_surface_tone),

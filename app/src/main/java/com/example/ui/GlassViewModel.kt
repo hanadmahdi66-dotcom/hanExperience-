@@ -1,14 +1,19 @@
 package com.example.ui
 
 import android.app.Application
-import android.os.Build
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.R
 import com.example.data.GlassPreferencesRepository
+import com.example.data.InstalledAppItem
+import com.example.data.InstalledAppsRepository
 import com.example.model.GlassConfig
 import com.example.model.SurfaceTone
-import com.example.service.GlassOverlayService
-import com.example.service.GlassOverlayState
+import com.example.service.LiquidNotificationBanner
+import com.example.service.LiquidNotificationPayload
+import com.example.service.LiquidNotificationState
 import com.example.service.OverlayPermissionHelper
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,18 +32,31 @@ data class GlassUiState(
     val isReady: Boolean = false,
     val destination: AppDestination = AppDestination.WELCOME,
     val config: GlassConfig = GlassConfig(),
+    val previewApps: List<InstalledAppItem> = emptyList(),
+    val hasNotificationAccess: Boolean = false,
     val canDrawOverlays: Boolean = false,
-    val hasNotificationPermission: Boolean = true,
-    val isOverlayRunning: Boolean = false,
-    val isCrossWindowBlurActive: Boolean = false,
-    val needsNotificationPrompt: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
-)
+    val isListenerConnected: Boolean = false,
+    val hardwareBlurSupported: Boolean = false,
+    val applyFeedback: String? = null,
+    val applyError: String? = null,
+) {
+    val hasAllRequiredPermissions: Boolean
+        get() = hasNotificationAccess && canDrawOverlays
+
+    val isLiquidNotificationsActive: Boolean
+        get() = config.overlayEnabled && hasAllRequiredPermissions
+}
 
 class GlassViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = GlassPreferencesRepository(application.applicationContext)
+    private val appsRepository = InstalledAppsRepository(application.applicationContext)
 
-    private val _uiState = MutableStateFlow(GlassUiState())
+    private val _uiState = MutableStateFlow(
+        GlassUiState(
+            hardwareBlurSupported = OverlayPermissionHelper.isCrossWindowBlurSupported(application)
+        )
+    )
     val uiState: StateFlow<GlassUiState> = _uiState.asStateFlow()
 
     private var explicitPermissionsView = false
@@ -46,19 +64,28 @@ class GlassViewModel(application: Application) : AndroidViewModel(application) {
     init {
         refreshPermissions()
         viewModelScope.launch {
+            val installed = appsRepository.loadLaunchableApps()
+            // Prefer Instagram first for the preview if installed on the device
+            val sortedForPreview = installed.sortedByDescending {
+                it.packageName.contains("instagram", ignoreCase = true)
+            }.take(4)
+            _uiState.update { it.copy(previewApps = sortedForPreview) }
+        }
+        viewModelScope.launch {
             combine(
                 repository.configFlow,
-                GlassOverlayState.isRunning,
-                GlassOverlayState.crossWindowBlurActive,
-            ) { config, isRunning, blurActive ->
-                Triple(config, isRunning, blurActive)
-            }.collect { (config, isRunning, blurActive) ->
+                LiquidNotificationState.isConnected,
+                LiquidNotificationState.lastError,
+            ) { config, isConnected, lastError ->
+                Triple(config, isConnected, lastError)
+            }.collect { (config, isConnected, lastError) ->
                 val app = getApplication<Application>()
+                val notifAccess = OverlayPermissionHelper.hasNotificationListenerAccess(app)
                 val overlayGranted = OverlayPermissionHelper.canDrawOverlays(app)
-                val notifGranted = OverlayPermissionHelper.hasNotificationPermission(app)
+                val blurSupported = OverlayPermissionHelper.isCrossWindowBlurSupported(app)
                 val destination = resolveDestination(
                     hasStarted = config.hasStartedExperience,
-                    overlayGranted = overlayGranted,
+                    allGranted = notifAccess && overlayGranted,
                     explicitPermissions = explicitPermissionsView,
                 )
                 _uiState.update {
@@ -66,10 +93,13 @@ class GlassViewModel(application: Application) : AndroidViewModel(application) {
                         isReady = true,
                         destination = destination,
                         config = config,
+                        hasNotificationAccess = notifAccess,
                         canDrawOverlays = overlayGranted,
-                        hasNotificationPermission = notifGranted,
-                        isOverlayRunning = isRunning,
-                        isCrossWindowBlurActive = blurActive,
+                        isListenerConnected = isConnected,
+                        hardwareBlurSupported = blurSupported,
+                        applyError = lastError?.let { err ->
+                            app.getString(R.string.applied_error_prefix, err)
+                        },
                     )
                 }
             }
@@ -78,34 +108,30 @@ class GlassViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun resolveDestination(
         hasStarted: Boolean,
-        overlayGranted: Boolean,
+        allGranted: Boolean,
         explicitPermissions: Boolean,
     ): AppDestination {
         return when {
             !hasStarted -> AppDestination.WELCOME
-            explicitPermissions || !overlayGranted -> AppDestination.PERMISSIONS
+            explicitPermissions || !allGranted -> AppDestination.PERMISSIONS
             else -> AppDestination.CONTROL
         }
     }
 
     fun onStartExperience() {
         val app = getApplication<Application>()
+        val notifAccess = OverlayPermissionHelper.hasNotificationListenerAccess(app)
         val overlayGranted = OverlayPermissionHelper.canDrawOverlays(app)
-        val notifGranted = OverlayPermissionHelper.hasNotificationPermission(app)
-        val needsNotif = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !notifGranted
+        val allGranted = notifAccess && overlayGranted
 
         viewModelScope.launch {
             repository.setHasStartedExperience(true)
-            explicitPermissionsView = !overlayGranted || needsNotif
+            explicitPermissionsView = !allGranted
             _uiState.update {
                 it.copy(
+                    hasNotificationAccess = notifAccess,
                     canDrawOverlays = overlayGranted,
-                    hasNotificationPermission = notifGranted,
-                    destination = if (!overlayGranted || needsNotif) {
-                        AppDestination.PERMISSIONS
-                    } else {
-                        AppDestination.CONTROL
-                    },
+                    destination = if (allGranted) AppDestination.CONTROL else AppDestination.PERMISSIONS,
                 )
             }
         }
@@ -113,12 +139,12 @@ class GlassViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshPermissions() {
         val app = getApplication<Application>()
+        val notifAccess = OverlayPermissionHelper.hasNotificationListenerAccess(app)
         val overlayGranted = OverlayPermissionHelper.canDrawOverlays(app)
-        val notifGranted = OverlayPermissionHelper.hasNotificationPermission(app)
+        val blurSupported = OverlayPermissionHelper.isCrossWindowBlurSupported(app)
+        val allGranted = notifAccess && overlayGranted
 
-        if (overlayGranted && explicitPermissionsView &&
-            (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || notifGranted)
-        ) {
+        if (allGranted && explicitPermissionsView) {
             explicitPermissionsView = false
         }
 
@@ -128,26 +154,24 @@ class GlassViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 resolveDestination(
                     hasStarted = state.config.hasStartedExperience,
-                    overlayGranted = overlayGranted,
+                    allGranted = allGranted,
                     explicitPermissions = explicitPermissionsView,
                 )
             }
             state.copy(
+                hasNotificationAccess = notifAccess,
                 canDrawOverlays = overlayGranted,
-                hasNotificationPermission = notifGranted,
+                hardwareBlurSupported = blurSupported,
                 destination = destination,
             )
-        }
-
-        if (!overlayGranted && GlassOverlayState.isRunning.value) {
-            GlassOverlayService.stop(app)
         }
     }
 
     fun onContinueFromPermissions() {
         val app = getApplication<Application>()
-        val overlayGranted = OverlayPermissionHelper.canDrawOverlays(app)
-        if (!overlayGranted) return
+        val allGranted = OverlayPermissionHelper.hasNotificationListenerAccess(app) &&
+            OverlayPermissionHelper.canDrawOverlays(app)
+        if (!allGranted) return
         explicitPermissionsView = false
         _uiState.update { it.copy(destination = AppDestination.CONTROL) }
     }
@@ -159,55 +183,108 @@ class GlassViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onBackFromPermissions() {
         val state = _uiState.value
-        if (state.canDrawOverlays) {
+        if (state.hasAllRequiredPermissions) {
             explicitPermissionsView = false
             _uiState.update { it.copy(destination = AppDestination.CONTROL) }
         } else {
             explicitPermissionsView = false
-            viewModelScope.launch {
-                repository.setHasStartedExperience(false)
-            }
+            viewModelScope.launch { repository.setHasStartedExperience(false) }
             _uiState.update { it.copy(destination = AppDestination.WELCOME) }
         }
     }
 
-    fun toggleOverlay(enabled: Boolean) {
+    fun toggleLiquidNotifications(enabled: Boolean) {
         val app = getApplication<Application>()
-        if (enabled && !OverlayPermissionHelper.canDrawOverlays(app)) {
+        if (enabled && (!OverlayPermissionHelper.hasNotificationListenerAccess(app) ||
+                !OverlayPermissionHelper.canDrawOverlays(app))
+        ) {
             onOpenPermissionsScreen()
             return
         }
-        viewModelScope.launch {
-            repository.setOverlayEnabled(enabled)
-            if (enabled) {
-                GlassOverlayService.start(app)
-            } else {
-                GlassOverlayService.stop(app)
-            }
+        val updated = _uiState.value.config.copy(overlayEnabled = enabled)
+        viewModelScope.launch { repository.saveFullConfig(updated) }
+        if (!enabled) {
+            LiquidNotificationBanner.dismissImmediate()
+            _uiState.update { it.copy(applyFeedback = null, applyError = null) }
         }
+    }
+
+    fun onApplyChanges() {
+        val app = getApplication<Application>()
+        if (!OverlayPermissionHelper.hasNotificationListenerAccess(app) ||
+            !OverlayPermissionHelper.canDrawOverlays(app)
+        ) {
+            onOpenPermissionsScreen()
+            return
+        }
+        val updated = _uiState.value.config.copy(overlayEnabled = true)
+        LiquidNotificationState.setError(null)
+        viewModelScope.launch { repository.saveFullConfig(updated) }
+        _uiState.update {
+            it.copy(
+                config = updated,
+                applyFeedback = app.getString(R.string.applied_feedback_live),
+                applyError = null,
+            )
+        }
+        showPreviewBanner()
+    }
+
+    fun showPreviewBanner() {
+        val app = getApplication<Application>()
+        if (!OverlayPermissionHelper.canDrawOverlays(app)) {
+            onOpenPermissionsScreen()
+            return
+        }
+        val sampleApp = _uiState.value.previewApps.firstOrNull()
+        val iconBitmap: Bitmap? = runCatching { sampleApp?.icon?.asAndroidBitmap() }.getOrNull()
+        val appName = sampleApp?.label ?: app.getString(R.string.preview_sample_app)
+
+        LiquidNotificationBanner.show(
+            context = app,
+            payload = LiquidNotificationPayload(
+                appName = appName,
+                title = app.getString(R.string.preview_sample_title),
+                body = app.getString(R.string.preview_sample_body),
+                iconBitmap = iconBitmap,
+                contentIntent = null,
+            ),
+            config = _uiState.value.config,
+        )
     }
 
     fun updateBlurRadius(radius: Int) {
-        viewModelScope.launch {
-            repository.setBlurRadius(radius)
+        _uiState.update {
+            it.copy(config = it.config.copy(blurRadius = radius), applyFeedback = null)
         }
+        viewModelScope.launch { repository.setBlurRadius(radius) }
     }
 
     fun updateTintAlpha(alpha: Float) {
-        viewModelScope.launch {
-            repository.setTintAlpha(alpha)
+        _uiState.update {
+            it.copy(config = it.config.copy(tintAlpha = alpha), applyFeedback = null)
         }
+        viewModelScope.launch { repository.setTintAlpha(alpha) }
+    }
+
+    fun updateIconContrast(contrast: Float) {
+        _uiState.update {
+            it.copy(config = it.config.copy(iconContrast = contrast), applyFeedback = null)
+        }
+        viewModelScope.launch { repository.setIconContrast(contrast) }
     }
 
     fun updateSurfaceTone(tone: SurfaceTone) {
-        viewModelScope.launch {
-            repository.setSurfaceTone(tone)
+        _uiState.update {
+            it.copy(config = it.config.copy(surfaceTone = tone), applyFeedback = null)
         }
+        viewModelScope.launch { repository.setSurfaceTone(tone) }
     }
 
     fun toggleEdgeGlow(enabled: Boolean) {
-        viewModelScope.launch {
-            repository.setEdgeGlowEnabled(enabled)
+        _uiState.update {
+            it.copy(config = it.config.copy(edgeGlowEnabled = enabled), applyFeedback = null)
         }
+        viewModelScope.launch { repository.setEdgeGlowEnabled(enabled) }
     }
 }

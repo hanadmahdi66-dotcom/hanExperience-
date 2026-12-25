@@ -1,58 +1,75 @@
 <resources>
-    <string name="app_name">Glass Blur</string>
+    <string name="app_name">hanExperience</string>
+    <string name="glass_home_label">Glass Home</string>
     <string name="start_experience">Start your experience</string>
     <string name="footer_powered_by">powered by hanOS Cloud</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_subtitle">Transform your screen with a subtle, frosted glass and blur layer across your apps.</string>
+    <string name="onboarding_subtitle">Liquid glass notifications and blurred app backgrounds with sharper icon contrast.</string>
 
     <!-- Permissions -->
     <string name="permissions_title">System permissions</string>
-    <string name="permissions_subtitle">Grant access so Glass Blur can render cleanly over other apps and stay controllable from your shade.</string>
+    <string name="permissions_subtitle">Allow access so hanExperience can display incoming notifications in liquid glass over your apps.</string>
+    <string name="permission_notif_access_title">Notification access</string>
+    <string name="permission_notif_access_desc">Required to read incoming alerts like Instagram and Messages for liquid glass banners.</string>
     <string name="permission_overlay_title">Display over other apps</string>
-    <string name="permission_overlay_desc">Required to apply the translucent glass and blur layer across apps.</string>
-    <string name="permission_notifications_title">Notifications</string>
-    <string name="permission_notifications_desc">Keeps a quiet control notification so you can turn off the overlay anytime.</string>
+    <string name="permission_overlay_desc">Required to show only the compact liquid glass notification banner above your current app.</string>
     <string name="permission_status_granted">Allowed</string>
     <string name="permission_status_required">Required</string>
     <string name="permission_action_allow">Allow</string>
     <string name="permission_continue">Continue</string>
 
     <!-- Main Control Screen -->
-    <string name="control_title">Glass Blur</string>
-    <string name="preview_badge_hardware_blur">Hardware blur active</string>
-    <string name="preview_badge_frosted_tint">Frosted glass tint active</string>
-    <string name="preview_badge_standby">Ready to apply</string>
-    <string name="preview_sample_title">Layered Glass</string>
-    <string name="preview_sample_caption">Live preview over your apps</string>
+    <string name="control_title">hanExperience</string>
+    <string name="preview_badge_active">Liquid glass active</string>
+    <string name="preview_badge_standby">Preview</string>
+    <string name="preview_tap_hint">Tap to test banner</string>
+    <string name="preview_sample_app">Instagram</string>
+    <string name="preview_sample_title">Liquid glass notification</string>
+    <string name="preview_sample_body">Sent you a photo just now</string>
+    <string name="preview_no_hardware_note">Live window blur depends on your device. Frosted liquid glass tint and icon contrast remain active everywhere.</string>
 
-    <string name="overlay_toggle_title">Glass overlay</string>
-    <string name="overlay_toggle_active">Active across apps</string>
-    <string name="overlay_toggle_inactive">Off</string>
+    <string name="liquid_toggle_title">Liquid notifications</string>
+    <string name="liquid_toggle_active">Active for incoming alerts</string>
+    <string name="liquid_toggle_inactive">Off</string>
 
     <string name="section_appearance">Appearance</string>
     <string name="label_blur_radius">Blur radius</string>
     <string name="label_glass_tint">Glass tint</string>
+    <string name="label_icon_contrast">Icon contrast</string>
     <string name="label_surface_tone">Surface tone</string>
     <string name="tone_clear">Clear</string>
     <string name="tone_frost">Frost</string>
     <string name="tone_smoke">Smoke</string>
     <string name="label_edge_glow">Edge refraction</string>
-    <string name="label_edge_glow_desc">Soft specular hairline around screen edges</string>
+    <string name="label_edge_glow_desc">Soft specular hairline on liquid glass cards</string>
+
+    <string name="action_apply">Apply</string>
+    <string name="action_applied">Applied</string>
+    <string name="applied_feedback_live">Liquid glass applied to apps &amp; notifications</string>
+    <string name="applied_error_prefix">Unable to show banner: %1$s</string>
 
     <string name="section_system">System</string>
+    <string name="system_glass_home">Glass Home</string>
+    <string name="system_glass_home_desc">Blurred app launcher with boosted icon contrast</string>
+    <string name="system_set_default_home">Default home app</string>
+    <string name="system_set_default_home_desc">Choose Glass Home in Android settings</string>
+    <string name="system_notif_access">Notification access</string>
+    <string name="system_notif_access_granted">Allowed in Android settings</string>
+    <string name="system_notif_access_missing">Action required</string>
     <string name="system_overlay_settings">Overlay permission</string>
     <string name="system_overlay_settings_granted">Allowed in Android settings</string>
     <string name="system_overlay_settings_missing">Action required</string>
 
-    <!-- Foreground Notification -->
-    <string name="notification_channel_name">Glass overlay service</string>
-    <string name="notification_channel_desc">Shows while the glass and blur overlay is active on screen.</string>
-    <string name="notification_title">Glass Blur is active</string>
-    <string name="notification_text">Translucent overlay running across apps</string>
-    <string name="notification_action_turn_off">Turn off</string>
-    <string name="cd_app_emblem">Glass Blur emblem</string>
+    <!-- Glass Home -->
+    <string name="glass_home_settings_cd">Open hanExperience settings</string>
+    <string name="glass_home_empty">No launchable apps found on this device.</string>
+
+    <!-- Notification Listener Service -->
+    <string name="notif_listener_label">hanExperience Liquid Notifications</string>
+    <string name="notification_just_now">now</string>
+    <string name="cd_app_emblem">hanExperience emblem</string>
     <string name="cd_backdrop">Atmospheric glass backdrop</string>
     <string name="cd_back">Back</string>
-    <string name="cd_open_settings">Open Android overlay settings</string>
+    <string name="cd_open_settings">Open Android settings</string>
 </resources>
