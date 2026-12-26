@@ -1,0 +1,5 @@
+Version = 0.1
+features = Notifications | Enable Launcher at Home Ui
+AppName = hanExperience 
+Country = Somaliland
+Developer = hanOS Cloud
